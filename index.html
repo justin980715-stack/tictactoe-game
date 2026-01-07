@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圈圈叉叉人機對戰</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 300px;
+        }
+        .cell {
+            aspect-ratio: 1;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            transition: all 0.2s;
+        }
+        .cell:hover:not(.taken) {
+            background-color: #edf2f7;
+            transform: translateY(-2px);
+        }
+        .cell.taken {
+            cursor: not-allowed;
+        }
+        .x-player { color: #e53e3e; }
+        .o-player { color: #3182ce; }
+        .winning-cell {
+            background-color: #c6f6d5 !important;
+            animation: bounce 0.5s infinite alternate;
+        }
+        @keyframes bounce {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm mx-4">
+    <h1 class="text-2xl font-bold text-center text-gray-800 mb-2">圈圈叉叉對戰</h1>
+    <p class="text-center text-gray-500 mb-6">玩家 (X) vs 電腦 (O)</p>
+
+    <div id="status" class="text-center font-semibold text-lg mb-6 text-gray-700 h-8">
+        輪到你了
+    </div>
+
+    <div id="board" class="board-grid mx-auto mb-8">
+        <!-- JS 動態生成格子 -->
+    </div>
+
+    <button id="restart" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-200">
+        重新開始遊戲
+    </button>
+    
+    <div class="mt-6 text-xs text-center text-gray-400">
+        這是一個可以直接發佈的 HTML 遊戲
+    </div>
+</div>
+
+<script>
+    const board = document.getElementById('board');
+    const status = document.getElementById('status');
+    const restartBtn = document.getElementById('restart');
+
+    let gameData = ["", "", "", "", "", "", "", "", ""];
+    let isGameActive = true;
+    let currentPlayer = "X";
+
+    const winPatterns = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+    ];
+
+    function initBoard() {
+        board.innerHTML = '';
+        gameData.forEach((cell, index) => {
+            const cellDiv = document.createElement('div');
+            cellDiv.classList.add('cell');
+            cellDiv.dataset.index = index;
+            cellDiv.addEventListener('click', handleUserMove);
+            board.appendChild(cellDiv);
+        });
+    }
+
+    function handleUserMove(e) {
+        const index = e.target.dataset.index;
+        if (gameData[index] !== "" || !isGameActive || currentPlayer !== "X") return;
+
+        makeMove(index, "X");
+
+        if (isGameActive && gameData.includes("")) {
+            currentPlayer = "O";
+            status.innerText = "電腦正在思考...";
+            setTimeout(computerMove, 600);
+        }
+    }
+
+    function computerMove() {
+        if (!isGameActive) return;
+
+        const emptyIndices = gameData.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+        if (emptyIndices.length > 0) {
+            const randomIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+            makeMove(randomIndex, "O");
+            if (isGameActive) {
+                currentPlayer = "X";
+                status.innerText = "輪到你了";
+            }
+        }
+    }
+
+    function makeMove(index, player) {
+        gameData[index] = player;
+        const cell = board.children[index];
+        cell.innerText = player;
+        cell.classList.add('taken');
+        cell.classList.add(player === "X" ? "x-player" : "o-player");
+
+        checkWinner();
+    }
+
+    function checkWinner() {
+        let won = false;
+        for (let pattern of winPatterns) {
+            const [a, b, c] = pattern;
+            if (gameData[a] && gameData[a] === gameData[b] && gameData[a] === gameData[c]) {
+                isGameActive = false;
+                pattern.forEach(idx => board.children[idx].classList.add('winning-cell'));
+                status.innerText = currentPlayer === "X" ? "🎉 你贏了！" : "🤖 電腦贏了！";
+                won = true;
+                break;
+            }
+        }
+
+        if (!won && !gameData.includes("")) {
+            isGameActive = false;
+            status.innerText = "🤝 平手！";
+        }
+    }
+
+    restartBtn.addEventListener('click', () => {
+        gameData = ["", "", "", "", "", "", "", "", ""];
+        isGameActive = true;
+        currentPlayer = "X";
+        status.innerText = "輪到你了";
+        initBoard();
+    });
+
+    initBoard();
+</script>
+
+</body>
+</html>
